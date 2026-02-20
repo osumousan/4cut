@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- ▼ ホーム画面に追加したときのアプリ名 -->
+<meta name="apple-mobile-web-app-title" content="人生4cut">
+<!-- ▼ ブラウザのテーマカラー（アドレスバーの色） -->
+<meta name="theme-color" content="#0d0508">
+<title>人生4cut</title>
+
+<!-- PWA設定（ホーム画面アイコンなど） いじらなくてOK -->
+<script>
+const manifest = {
+  name: "人生4cut",
+  short_name: "4cut",
+  description: "フィルム風フォトブース",
+  start_url: "./",
+  display: "standalone",
+  background_color: "#0d0508",
+  theme_color: "#0d0508",
+  orientation: "portrait",
+  icons: [{
+    src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230d0508' rx='20'/><text y='65' x='50' text-anchor='middle' font-size='55'>🎞️</text></svg>",
+    sizes: "512x512", type: "image/svg+xml"
+  }]
+};
+const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+const url = URL.createObjectURL(blob);
+const link = document.createElement('link');
+link.rel = 'manifest'; link.href = url;
+document.head.appendChild(link);
+</script>
+
+<!-- ▼ フォント。変えたい場合はGoogle Fontsで別のフォント名に差し替える -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;700&family=Caveat:wght@500;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+<style>
+  /* =====================================================
+     🎨 カラー変数
+     アプリ全体で使う色はここで一括管理。
+     変えたい色があればここの値を書き換えるだけでOK。
+  ===================================================== */
+  :root {
+    --bg: #0d0508;           /* 画面の背景色（最も暗い部分） */
+    --surface: #1a0d13;      /* パネル・タブバーの背景色 */
+    --border: #2e1520;       /* 枠線の色 */
+    --cream: #f0e4d0;        /* メインのテキスト色 */
+    --warm: #d4a882;         /* サブテキスト・ラベルの色 */
+    --pink: #e8829a;         /* アクセントカラー（選択中の枠など） */
+    --gold: #c9a85a;         /* ゴールドアクセント */
+    --text-dim: #7a5060;     /* 薄いテキスト（非アクティブなタブなど） */
+
+    /* iPhoneのノッチ・ホームバー対応。いじらなくてOK */
+    --safe-top: env(safe-area-inset-top, 44px);
+    --safe-bottom: env(safe-area-inset-bottom, 34px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: 'Noto Serif JP', serif;
+    color: var(--cream);
+  }
+
+  /* =====================================================
+     🏗️ 全体レイアウト
+  ===================================================== */
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    /* iPhoneのノッチ・ホームバー分の余白 */
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+  }
+
+  /* =====================================================
+     🔝 ヘッダー（タイトル「人生4cut」と保存ボタン）
+  ===================================================== */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px 8px;
+    flex-shrink: 0;
+  }
+
+  /* ▼ 左上のタイトル文字 */
+  header h1 {
+    font-family: 'Playfair Display', serif; /* フォント変更はここ */
+    font-style: italic;
+    font-size: 1.5rem;  /* ▼ 文字サイズ */
+    color: var(--cream);
+    letter-spacing: 0.03em;
+  }
+
+  /* ▼ 右上の「💾 保存」ボタン */
+  .save-btn {
+    /* ▼ ボタンの色（グラデーション） */
+    background: linear-gradient(135deg, #c9664f, #a03535);
+    border: none;
+    color: white;
+    padding: 8px 18px;
+    border-radius: 20px;  /* ▼ 角丸の強さ */
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.8rem;
+    cursor: pointer;
+    box-shadow: 0 2px 12px #c9664f55;
+    transition: all 0.15s;
+  }
+  .save-btn:active { transform: scale(0.95); opacity: 0.85; }
+
+  /* =====================================================
+     📜 スクロールエリア（フィルムが表示される中央部分）
+  ===================================================== */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 20px 16px;
+    gap: 0;
+  }
+
+  /* =====================================================
+     🎞️ フィルムストリップ本体
+  ===================================================== */
+  .strip-container {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin-bottom: 16px;
+  }
+
+  .strip {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: min(240px, 65vw); /* ▼ フィルムの横幅。大きくしたければ数値を上げる */
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: 0 16px 48px #00000088, 0 0 0 1px rgba(255,255,255,0.06);
+    transition: background 0.4s;
+  }
+
+  /* =====================================================
+     🖼️ フレームカラーのテーマ一覧
+     新しい色を追加するときは：
+       1. ここに .t-名前 { background: #色コード; } を追加
+       2. HTMLの「▼ フレームカラー選択パネル」にスウォッチを追加
+       3. JSの bgMap（「▼ ダウンロード時の背景色マップ」）にも追加
+  ===================================================== */
+  .t-dark   { background: #111111; }   /* 🖤 ダーク */
+  .t-cream  { background: #f0e8d8; }   /* 🤍 クリーム */
+  .t-pink   { background: #2e0f22; }   /* 🩷 ディープピンク */
+  .t-blue   { background: #081428; }   /* 💙 ディープブルー */
+  .t-green  { background: #0a1f10; }   /* 💚 グリーン */
+  .t-gold   { background: #1f1408; }   /* 🌟 ゴールド */
+  .t-lpink  { background: #fce8f0; }   /* 🌸 ベビーピンク */
+  .t-lblue  { background: #e4f0fc; }   /* 🩵 ベビーブルー */
+  .t-silver { background: #dde2e8; }   /* 🩶 シルバー */
+
+  /* ▼ 明るいフレーム用：写真スロットの枠線を暗色に調整 */
+  .t-cream .slot-bg,
+  .t-lpink .slot-bg,
+  .t-lblue .slot-bg,
+  .t-silver .slot-bg { border-color: rgba(0,0,0,0.12); background: rgba(0,0,0,0.03); }
+
+  /* =====================================================
+     🎞️ フィルム内部のパディング・タイトル・日付
+  ===================================================== */
+  .strip-pad {
+    padding: 12px 10px 10px; /* ▼ フィルム内の余白 */
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .strip-head {
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  /* ▼ フィルム上部のタイトルテキスト */
+  .strip-brand {
+    font-family: 'Caveat', cursive; /* ▼ フォント変更はここ */
+    font-size: 0.85rem;             /* ▼ 文字サイズ */
+    letter-spacing: 0.12em;
+    transition: color 0.3s;
+  }
+
+  /* ▼ タイトル下の日付テキスト */
+  .strip-date-txt {
+    font-size: 0.55rem;
+    letter-spacing: 0.1em;
+    opacity: 0.5;
+    margin-top: 2px;
+    transition: color 0.3s;
+  }
+
+  /* ▼ フィルムの穴（パーフォレーション）の行 */
+  .perfs {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .perf { width: 6px; height: 6px; border-radius: 50%; opacity: 0.4; transition: background 0.3s; }
+  .perf-line { flex: 1; height: 1px; opacity: 0.12; background: currentColor; }
+
+  /* =====================================================
+     📷 写真スロット（4枚の写真が入る枠）
+  ===================================================== */
+  .photos-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 4px; /* ▼ 写真間の隙間 */
+  }
+
+  .photo-slot {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4/3; /* ▼ 写真の縦横比。3/4にすると縦長になる */
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  /* ▼ 写真が入っていないときのプレースホルダー */
+  .slot-bg {
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 1.5px dashed rgba(255,255,255,0.13);
+    background: rgba(255,255,255,0.03);
+    transition: all 0.2s;
+  }
+
+  /* ▼ プレースホルダーの番号（1〜4） */
+  .slot-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    opacity: 0.18;
+    transition: color 0.3s;
+  }
+
+  /* ▼ プレースホルダーの「タップして追加」文字 */
+  .slot-add {
+    font-size: 0.55rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    opacity: 0.3;
+    transition: color 0.3s;
+  }
+
+  /* ▼ 写真が入ったときの画像表示 */
+  .slot-img {
+    position: absolute;
+    inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transition: filter 0.3s;
+  }
+
+  /* ▼ タップしたときの暗転エフェクト */
+  .slot-tap {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0);
+    transition: background 0.15s;
+  }
+  .photo-slot:active .slot-tap { background: rgba(0,0,0,0.25); }
+
+  /* ▼ フィルム下部のフッター（jinsei 4cut の文字など） */
+  .strip-foot {
+    text-align: center;
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 2px;
+  }
+
+  /* =====================================================
+     ✨ スタンプ貼り付けレイヤー
+  ===================================================== */
+  .sticker-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none; /* 通常時はタップを透過 */
+  }
+
+  /* ▼ スタンプ選択中はタップを受け取る */
+  .sticker-layer.active { pointer-events: all; cursor: crosshair; }
+
+  /* ▼ 貼り付けられたスタンプ1個の見た目 */
+  .placed-sticker {
+    position: absolute;
+    font-size: clamp(16px, 4vw, 22px); /* ▼ スタンプのサイズ範囲 */
+    line-height: 1;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    pointer-events: all;
+    user-select: none;
+    transition: transform 0.1s;
+  }
+  .placed-sticker:active { transform: translate(-50%, -50%) scale(1.3); }
+
+  /* =====================================================
+     🗂️ 下部タブバー（フレーム・フィルター・スタンプ・タイトル）
+  ===================================================== */
+  .panel-tabs {
+    display: flex;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  /* ▼ 各タブボタン */
+  .tab-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    padding: 10px 4px 8px;
+    font-size: 0.6rem;       /* ▼ タブのラベル文字サイズ */
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    transition: color 0.2s;
+    font-family: 'Noto Serif JP', serif;
+  }
+
+  .tab-btn .tab-icon { font-size: 1.2rem; }
+  /* ▼ 選択中のタブの色 */
+  .tab-btn.active { color: var(--pink); }
+
+  /* =====================================================
+     📋 各パネルのコンテナ
+  ===================================================== */
+  .panels {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .panel { display: none; padding: 14px 16px 10px; }
+  .panel.active { display: block; }
+
+  /* =====================================================
+     🖼️ フレームカラー選択のスウォッチ（丸いボタン）
+  ===================================================== */
+  .color-grid { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .color-swatch {
+    width: 44px;  /* ▼ スウォッチの大きさ */
+    height: 44px;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.55rem;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  /* ▼ 選択中のスウォッチの枠線 */
+  .color-swatch.sel { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(232,130,154,0.25); }
+  .color-swatch:active { transform: scale(0.9); }
+
+  /* =====================================================
+     🌈 フィルター選択のチップ（横スクロール）
+  ===================================================== */
+  .filter-scroll {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .filter-scroll::-webkit-scrollbar { display: none; }
+
+  /* ▼ 各フィルターチップ */
+  .filter-chip {
+    flex-shrink: 0;
+    background: #2a1418;
+    border: 1.5px solid var(--border);
+    color: var(--warm);
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.72rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+
+  /* ▼ 選択中のフィルターチップ */
+  .filter-chip.sel { background: #4a1f2e; border-color: var(--pink); color: var(--pink); }
+  .filter-chip:active { transform: scale(0.95); }
+
+  /* =====================================================
+     ✨ スタンプ選択グリッド
+  ===================================================== */
+  .sticker-grid-panel {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr); /* ▼ 1行に何個並べるか */
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  /* ▼ 各スタンプボタン */
+  .sticker-pick {
+    aspect-ratio: 1;
+    background: #2a1418;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  /* ▼ 選択中のスタンプ */
+  .sticker-pick.sel { background: #4a1f2e; border-color: var(--pink); box-shadow: 0 0 8px rgba(232,130,154,0.3); }
+  .sticker-pick:active { transform: scale(0.85); }
+
+  /* ▼ スタンプの操作ヒントテキスト */
+  .sticker-hint { text-align: center; font-size: 0.65rem; letter-spacing: 0.08em; color: var(--text-dim); margin-top: 2px; }
+  .sticker-hint.on { color: var(--pink); }
+
+  /* =====================================================
+     ✏️ タイトル入力フォーム
+  ===================================================== */
+  .title-input {
+    width: 100%;
+    background: #2a1418;
+    border: 1.5px solid var(--border);
+    color: var(--cream);
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-family: 'Caveat', cursive; /* ▼ 入力欄のフォント */
+    font-size: 1.1rem;
+    outline: none;
+    letter-spacing: 0.06em;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  .title-input:focus { border-color: var(--pink); }
+
+  /* =====================================================
+     🎨 写真フィルターのCSSクラス（画面表示用）
+     ※ 保存時はJSのapplyPixelFilter関数でピクセル処理されます
+  ===================================================== */
+  .f-none    { filter: none; }
+  .f-bw      { filter: grayscale(100%) contrast(1.08); }
+  .f-vintage { filter: sepia(55%) contrast(0.9) brightness(1.06) saturate(0.8); }
+  .f-fade    { filter: brightness(1.1) saturate(0.65) contrast(0.82); }
+  .f-vivid   { filter: saturate(1.55) contrast(1.06); }
+  .f-cool    { filter: saturate(0.85) hue-rotate(18deg) brightness(1.02); }
+  .f-warm    { filter: sepia(25%) saturate(1.2) brightness(1.04); }
+  .f-dreamy  { filter: blur(0.4px) brightness(1.08) saturate(0.9) contrast(0.92); }
+
+  /* =====================================================
+     💬 トースト通知（「保存しました」などの一時メッセージ）
+  ===================================================== */
+  .toast {
+    position: fixed;
+    bottom: calc(var(--safe-bottom) + 80px);
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(30,10,20,0.92);
+    color: var(--cream);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    border: 1px solid var(--border);
+    opacity: 0;
+    transition: all 0.3s;
+    white-space: nowrap;
+    backdrop-filter: blur(10px);
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* =====================================================
+     📲 「ホーム画面に追加」バナー（iOS Safariのみ表示）
+  ===================================================== */
+  .a2hs {
+    background: linear-gradient(135deg, #2e0f22, #1a0d13);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    width: 100%;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.72rem;
+    color: var(--warm);
+    letter-spacing: 0.04em;
+  }
+  .a2hs.visible { display: flex; }
+  .a2hs-close { margin-left: auto; background: none; border: none; color: var(--text-dim); font-size: 1rem; cursor: pointer; padding: 0 4px; }
+
+  @keyframes fadeIn { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: translateY(0); } }
+  .strip { animation: fadeIn 0.5s ease; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ▼ ヘッダー：左にタイトル、右に保存ボタン -->
+  <header>
+    <h1>人生4cut</h1><!-- ▼ タイトル文字を変えるならここ -->
+    <button class="save-btn" onclick="downloadStrip()">💾 保存</button><!-- ▼ ボタンのラベル変更はここ -->
+  </header>
+
+  <!-- ▼ メインのスクロールエリア（フィルムが表示される） -->
+  <div class="scroll-area">
+
+    <!-- ▼ ホーム画面追加バナー（iOSのSafariで開いたときのみ表示） -->
+    <div class="a2hs" id="a2hsBanner">
+      <span>📲</span>
+      <span>ホーム画面に追加するとアプリとして使えます</span>
+      <button class="a2hs-close" onclick="document.getElementById('a2hsBanner').style.display='none'">✕</button>
+    </div>
+
+    <!-- ▼ フィルムストリップ本体 -->
+    <div class="strip-container">
+      <div class="strip t-dark" id="strip"><!-- ▼ デフォルトのフレームは t-dark。変えたい場合はクラス名を変更 -->
+        <div class="strip-pad">
+
+          <!-- ▼ フィルム上部：タイトルと日付 -->
+          <div class="strip-head">
+            <div class="strip-brand" id="brandTxt">今日の思い出 ♡</div><!-- ▼ デフォルトのタイトル文字 -->
+            <div class="strip-date-txt" id="dateTxt"></div><!-- 日付はJSで自動セット -->
+          </div>
+
+          <!-- ▼ パーフォレーション（フィルムの穴）上段 -->
+          <div class="perfs">
+            <div class="perf"></div><div class="perf"></div><div class="perf"></div>
+            <div class="perf-line"></div>
+            <div class="perf"></div><div class="perf"></div><div class="perf"></div>
+          </div>
+
+          <!-- ▼ 写真スロット4枚（JSのbuildSlots()で動的に生成） -->
+          <div class="photos-grid" id="photosGrid"></div>
+
+          <!-- ▼ パーフォレーション下段 -->
+          <div class="perfs" style="margin-top:6px;">
+            <div class="perf" style="background:currentColor"></div>
+            <div class="perf" style="background:currentColor"></div>
+            <div class="perf" style="background:currentColor"></div>
+            <div class="perf-line"></div>
+            <div class="perf" style="background:currentColor"></div>
+            <div class="perf" style="background:currentColor"></div>
+            <div class="perf" style="background:currentColor"></div>
+          </div>
+
+          <!-- ▼ フィルム下部フッター -->
+          <div class="strip-foot">
+            <span style="font-family:'Caveat',cursive;font-size:0.6rem;opacity:0.4;">✦</span>
+            <span class="strip-date-txt" style="font-family:'Caveat',cursive;opacity:0.45;font-size:0.7rem;">jinsei 4cut</span><!-- ▼ フッターの文字変更はここ -->
+            <span style="font-family:'Caveat',cursive;font-size:0.6rem;opacity:0.4;">✦</span>
+          </div>
+
+        </div>
+
+        <!-- ▼ スタンプ貼り付け用のオーバーレイレイヤー（フィルム全体に重なる） -->
+        <div class="sticker-layer" id="stickerLayer" onclick="placeStickerOnStrip(event)"></div>
+      </div>
+    </div>
+
+  </div><!-- /scroll-area -->
+
+  <!-- =====================================================
+       📋 編集パネル（タブで切り替え）
+  ===================================================== -->
+  <div class="panels" id="panels">
+
+    <!-- ▼ フレームカラー選択パネル
+         新しい色を追加する場合：
+           <div class="color-swatch" style="background:#色コード;" onclick="setTheme('キー名','#色コード','#テキスト色',this)">
+             <span style="color:#テキスト色;font-size:1.1rem;">絵文字</span>
+             <span style="color:#テキスト色;font-size:0.55rem;">ラベル名</span>
+           </div>
+         ※ CSSの「フレームカラーのテーマ一覧」と、JSのbgMapにも同じキー名で追加が必要
+    -->
+    <div class="panel active" id="panel-frame">
+      <div class="color-grid">
+        <div class="color-swatch sel" style="background:#111;" onclick="setTheme('dark','#111','#dddddd',this)">
+          <span style="color:#ddd;font-size:1.1rem;">🖤</span>
+          <span style="color:#888;font-size:0.55rem;">ダーク</span>
+        </div>
+        <div class="color-swatch" style="background:#f0e8d8;" onclick="setTheme('cream','#f0e8d8','#5c3d2e',this)">
+          <span style="color:#5c3d2e;font-size:1.1rem;">🤍</span>
+          <span style="color:#8a6040;font-size:0.55rem;">クリーム</span>
+        </div>
+        <div class="color-swatch" style="background:#2e0f22;" onclick="setTheme('pink','#2e0f22','#f0b8cc',this)">
+          <span style="color:#f0b8cc;font-size:1.1rem;">🩷</span>
+          <span style="color:#c48899;font-size:0.55rem;">ピンク</span>
+        </div>
+        <div class="color-swatch" style="background:#081428;" onclick="setTheme('blue','#081428','#a0c4e8',this)">
+          <span style="color:#a0c4e8;font-size:1.1rem;">💙</span>
+          <span style="color:#6088aa;font-size:0.55rem;">ブルー</span>
+        </div>
+        <div class="color-swatch" style="background:#0a1f10;" onclick="setTheme('green','#0a1f10','#a0d4a8',this)">
+          <span style="color:#a0d4a8;font-size:1.1rem;">💚</span>
+          <span style="color:#60a870;font-size:0.55rem;">グリーン</span>
+        </div>
+        <div class="color-swatch" style="background:#1f1408;" onclick="setTheme('gold','#1f1408','#c9a85a',this)">
+          <span style="color:#c9a85a;font-size:1.1rem;">🌟</span>
+          <span style="color:#a88840;font-size:0.55rem;">ゴールド</span>
+        </div>
+        <div class="color-swatch" style="background:#fce8f0;" onclick="setTheme('lpink','#fce8f0','#c0607a',this)">
+          <span style="color:#c0607a;font-size:1.1rem;">🌸</span>
+          <span style="color:#c0607a;font-size:0.55rem;">ベビーピンク</span>
+        </div>
+        <div class="color-swatch" style="background:#e4f0fc;" onclick="setTheme('lblue','#e4f0fc','#4a80b0',this)">
+          <span style="color:#4a80b0;font-size:1.1rem;">🩵</span>
+          <span style="color:#4a80b0;font-size:0.55rem;">ベビーブルー</span>
+        </div>
+        <div class="color-swatch" style="background:linear-gradient(135deg,#dde2e8,#c8d0da);" onclick="setTheme('silver','#dde2e8','#4a5260',this)">
+          <span style="color:#4a5260;font-size:1.1rem;">🩶</span>
+          <span style="color:#4a5260;font-size:0.55rem;">シルバー</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ▼ フィルター選択パネル
+         新しいフィルターを追加するには：
+           1. ここに <div class="filter-chip" onclick="setFilter('キー名',this)">名前</div> を追加
+           2. CSSの「写真フィルターのCSSクラス」に .f-キー名 { filter: ...; } を追加
+           3. JSのapplyPixelFilter関数に else if (filter === 'キー名') のピクセル処理を追加
+    -->
+    <div class="panel" id="panel-filter">
+      <div class="filter-scroll">
+        <div class="filter-chip sel" onclick="setFilter('none',this)">✦ なし</div>
+        <div class="filter-chip" onclick="setFilter('bw',this)">白黒</div>
+        <div class="filter-chip" onclick="setFilter('vintage',this)">ビンテージ</div>
+        <div class="filter-chip" onclick="setFilter('fade',this)">フェード</div>
+        <div class="filter-chip" onclick="setFilter('vivid',this)">ビビッド</div>
+        <div class="filter-chip" onclick="setFilter('cool',this)">クール</div>
+        <div class="filter-chip" onclick="setFilter('warm',this)">ウォーム</div>
+        <div class="filter-chip" onclick="setFilter('dreamy',this)">ドリーミー</div>
+      </div>
+    </div>
+
+    <!-- ▼ スタンプ選択パネル（使える絵文字はJSのEMOJIS配列で管理） -->
+    <div class="panel" id="panel-sticker">
+      <div class="sticker-grid-panel" id="stickerGrid"></div>
+      <p class="sticker-hint" id="stickerHint">スタンプを選んでフィルムをタップ</p>
+    </div>
+
+    <!-- ▼ タイトル編集パネル -->
+    <div class="panel" id="panel-title">
+      <input class="title-input" type="text" id="titleInp"
+        placeholder="タイトルを入力 (例：夏の思い出 ☀️)"
+        maxlength="30"
+        oninput="onTitleInput()">
+    </div>
+
+  </div><!-- /panels -->
+
+  <!-- ▼ 下部タブバー（タブを増やしたい場合はここにボタンを追加） -->
+  <div class="panel-tabs">
+    <button class="tab-btn active" id="tab-frame" onclick="switchTab('frame')">
+      <span class="tab-icon">🎞️</span>フレーム
+    </button>
+    <button class="tab-btn" id="tab-filter" onclick="switchTab('filter')">
+      <span class="tab-icon">🌈</span>フィルター
+    </button>
+    <button class="tab-btn" id="tab-sticker" onclick="switchTab('sticker')">
+      <span class="tab-icon">✨</span>スタンプ
+    </button>
+    <button class="tab-btn" id="tab-title" onclick="switchTab('title')">
+      <span class="tab-icon">✏️</span>タイトル
+    </button>
+  </div>
+
+</div><!-- /app -->
+
+<!-- トースト通知（画面下に一時表示されるメッセージ） -->
+<div class="toast" id="toast"></div>
+
+<!-- 写真選択用の非表示input（iPhoneのフォトライブラリを開く） -->
+<input type="file" id="fileInput" accept="image/*" onchange="handleFile(event)">
+
+<script>
+/* =====================================================
+   📦 定数・グローバル変数
+===================================================== */
+
+// ▼ スタンプパネルに表示する絵文字一覧。追加・削除・順番変更が自由にできます
+const EMOJIS = ['⭐','🌸','🦋','🌙','💫','🎀','✨','🌷','🍒','💝','🎞️','📷','🕊️','🌺','🍓','🌈','🦄','🌻','💌','🫧','☁️','🍰','🎈','🎵','🪷','🌿'];
+
+let photos = [null, null, null, null]; // 4枚の写真データ（base64）
+let currentFilter = 'none';           // 現在選択中のフィルター
+let selectedSticker = null;           // 現在選択中のスタンプ絵文字
+let activeSlot = -1;                  // 写真を入れようとしているスロット番号
+let themeText = '#dddddd';            // フレーム上のテキスト色（テーマ変更時に更新）
+
+/* =====================================================
+   🚀 初期化
+===================================================== */
+function init() {
+  // 今日の日付をフィルムに表示
+  const now = new Date();
+  document.getElementById('dateTxt').textContent =
+    `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
+
+  buildSlots();       // 写真スロット4枚を生成
+  buildStickerGrid(); // スタンプグリッドを生成
+  detectA2HS();       // ホーム画面追加バナーの表示判定
+}
+
+/* =====================================================
+   📷 写真スロット4枚を動的に生成
+===================================================== */
+function buildSlots() {
+  const grid = document.getElementById('photosGrid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 4; i++) { // ▼ 4の部分を変えれば枚数が変わります
+    const el = document.createElement('div');
+    el.className = 'photo-slot';
+    el.id = `slot${i}`;
+    el.innerHTML = `
+      <div class="slot-bg" id="sbg${i}">
+        <span class="slot-num" id="snum${i}">${i+1}</span>
+        <span class="slot-add">タップして追加</span>
+      </div>
+      <div class="slot-tap" id="stap${i}"></div>
+    `;
+    el.addEventListener('click', () => {
+      if (selectedSticker) return; // スタンプモード中は写真選択しない
+      activeSlot = i;
+      document.getElementById('fileInput').click(); // iPhoneのフォトライブラリを開く
+    });
+    grid.appendChild(el);
+  }
+}
+
+/* =====================================================
+   ✨ スタンプグリッドを動的に生成
+===================================================== */
+function buildStickerGrid() {
+  const g = document.getElementById('stickerGrid');
+  g.innerHTML = '';
+  EMOJIS.forEach(e => {
+    const b = document.createElement('div');
+    b.className = 'sticker-pick';
+    b.textContent = e;
+    b.onclick = () => toggleSticker(e, b);
+    g.appendChild(b);
+  });
+}
+
+/* =====================================================
+   🖼️ ファイル選択後の処理（写真をスロットに読み込む）
+===================================================== */
+function handleFile(ev) {
+  const file = ev.target.files[0];
+  if (!file || activeSlot < 0) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    photos[activeSlot] = e.target.result; // base64データを保存
+    renderSlot(activeSlot);
+    showToast(`写真 ${activeSlot+1} を追加しました`);
+  };
+  reader.readAsDataURL(file);
+  ev.target.value = ''; // 同じ写真を再選択できるようリセット
+}
+
+/* =====================================================
+   🔄 スロットの表示を更新（写真あり/なしで切り替え）
+===================================================== */
+function renderSlot(i) {
+  const slot = document.getElementById(`slot${i}`);
+  const old = slot.querySelector('.slot-img');
+  if (old) old.remove();
+
+  if (photos[i]) {
+    document.getElementById(`sbg${i}`).style.display = 'none';
+    const img = document.createElement('img');
+    img.className = `slot-img f-${currentFilter}`;
+    img.src = photos[i];
+    img.id = `img${i}`;
+    slot.insertBefore(img, document.getElementById(`stap${i}`));
+  } else {
+    document.getElementById(`sbg${i}`).style.display = 'flex';
+  }
+}
+
+/* =====================================================
+   🎨 フレームテーマの変更
+   引数: name=CSSクラス名キー, bg=背景色, text=テキスト色, el=クリックした要素
+===================================================== */
+function setTheme(name, bg, text, el) {
+  const strip = document.getElementById('strip');
+  strip.className = `strip t-${name}`; // CSSクラスを切り替え
+  themeText = text; // ダウンロード時のテキスト色として保存
+  document.getElementById('brandTxt').style.color = text;
+  document.getElementById('dateTxt').style.color = text;
+  document.querySelectorAll('.slot-num').forEach(n => n.style.color = text);
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+/* =====================================================
+   🌈 フィルターの変更
+===================================================== */
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.slot-img').forEach(img => {
+    img.className = `slot-img f-${f}`;
+  });
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+/* =====================================================
+   ✨ スタンプの選択・選択解除
+===================================================== */
+function toggleSticker(emoji, btn) {
+  const layer = document.getElementById('stickerLayer');
+  if (selectedSticker === emoji) {
+    // 同じスタンプをもう一度押したら選択解除
+    selectedSticker = null;
+    btn.classList.remove('sel');
+    layer.classList.remove('active');
+    document.getElementById('stickerHint').textContent = 'スタンプを選んでフィルムをタップ';
+    document.getElementById('stickerHint').classList.remove('on');
+  } else {
+    selectedSticker = emoji;
+    document.querySelectorAll('.sticker-pick').forEach(b => b.classList.remove('sel'));
+    btn.classList.add('sel');
+    layer.classList.add('active');
+    document.getElementById('stickerHint').textContent = 'フィルムをタップして貼り付け ・ スタンプを長押しで削除';
+    document.getElementById('stickerHint').classList.add('on');
+    scrollToStrip();
+  }
+}
+
+/* =====================================================
+   📌 フィルムにスタンプを貼り付ける
+===================================================== */
+function placeStickerOnStrip(e) {
+  if (!selectedSticker) return;
+  const layer = document.getElementById('stickerLayer');
+  const rect = layer.getBoundingClientRect();
+  // タップ位置をパーセント座標に変換
+  const x = ((e.clientX - rect.left) / rect.width * 100).toFixed(2);
+  const y = ((e.clientY - rect.top) / rect.height * 100).toFixed(2);
+
+  const el = document.createElement('div');
+  el.className = 'placed-sticker';
+  el.textContent = selectedSticker;
+  el.style.left = x + '%';
+  el.style.top = y + '%';
+  // 長押し（500ms）で削除
+  let pressTimer;
+  el.addEventListener('touchstart', () => { pressTimer = setTimeout(() => el.remove(), 500); });
+  el.addEventListener('touchend', () => clearTimeout(pressTimer));
+  el.addEventListener('dblclick', () => el.remove()); // PCではダブルクリックで削除
+  layer.appendChild(el);
+}
+
+function scrollToStrip() {
+  document.querySelector('.strip-container').scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+/* =====================================================
+   ✏️ タイトル入力
+===================================================== */
+function onTitleInput() {
+  const v = document.getElementById('titleInp').value;
+  document.getElementById('brandTxt').textContent = v || '今日の思い出 ♡'; // ▼ デフォルトタイトル
+}
+
+/* =====================================================
+   🗂️ タブ切り替え
+===================================================== */
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+  document.getElementById(`tab-${name}`).classList.add('active');
+}
+
+/* =====================================================
+   🎨 ピクセルレベルのフィルター処理
+   CSS filterはiOS SafariのCanvasで効かないため、
+   保存時はこちらでRGBを直接操作してフィルターを再現する。
+
+   新しいフィルターを追加するには、下に以下を追記する：
+     } else if (filter === 'キー名') {
+       data[i]   = clamp( /* 赤(R)の計算式 */ );
+       data[i+1] = clamp( /* 緑(G)の計算式 */ );
+       data[i+2] = clamp( /* 青(B)の計算式 */ );
+     }
+===================================================== */
+function applyPixelFilter(data, filter) {
+  for (let i = 0; i < data.length; i += 4) {
+    let r = data[i], g = data[i+1], b = data[i+2];
+    // ※ data[i+3] はアルファ値（透明度）なので触らない
+
+    if (filter === 'bw') {
+      // 白黒：輝度を計算してRGBすべてに適用
+      const gray = Math.round(0.299*r + 0.587*g + 0.114*b);
+      const c = clamp(((gray - 128) * 1.08) + 128);
+      data[i] = data[i+1] = data[i+2] = c;
+
+    } else if (filter === 'vintage') {
+      // ビンテージ：セピア風の色変換
+      data[i]   = clamp(r * 0.55 + g * 0.45 + b * 0.18 + 10);
+      data[i+1] = clamp(r * 0.35 + g * 0.42 + b * 0.12 + 5);
+      data[i+2] = clamp(r * 0.18 + g * 0.22 + b * 0.30 - 5);
+      const gray2 = (data[i]+data[i+1]+data[i+2])/3;
+      data[i]   = clamp((data[i]   - gray2) * 0.85 + gray2);
+      data[i+1] = clamp((data[i+1] - gray2) * 0.85 + gray2);
+      data[i+2] = clamp((data[i+2] - gray2) * 0.85 + gray2);
+
+    } else if (filter === 'fade') {
+      // フェード：彩度を落としてシャドウを持ち上げる
+      const gray3 = 0.299*r + 0.587*g + 0.114*b;
+      r = r * 0.35 + gray3 * 0.65;
+      g = g * 0.35 + gray3 * 0.65;
+      b = b * 0.35 + gray3 * 0.65;
+      data[i]   = clamp(r * 0.82 + 28);
+      data[i+1] = clamp(g * 0.82 + 28);
+      data[i+2] = clamp(b * 0.82 + 28);
+
+    } else if (filter === 'vivid') {
+      // ビビッド：彩度とコントラストを強調
+      const avg = (r+g+b)/3;
+      data[i]   = clamp((r - avg) * 1.55 + avg);
+      data[i+1] = clamp((g - avg) * 1.55 + avg);
+      data[i+2] = clamp((b - avg) * 1.55 + avg);
+      data[i]   = clamp((data[i]   - 128) * 1.06 + 128);
+      data[i+1] = clamp((data[i+1] - 128) * 1.06 + 128);
+      data[i+2] = clamp((data[i+2] - 128) * 1.06 + 128);
+
+    } else if (filter === 'cool') {
+      // クール：青みを強め、赤みを抑える
+      const avg2 = (r+g+b)/3;
+      data[i]   = clamp((r - avg2) * 0.85 + avg2 - 8);  // 赤を減らす
+      data[i+1] = clamp((g - avg2) * 0.9  + avg2 + 2);
+      data[i+2] = clamp((b - avg2) * 0.9  + avg2 + 14); // 青を増やす
+
+    } else if (filter === 'warm') {
+      // ウォーム：赤みと黄みを強める
+      data[i]   = clamp(r * 1.06 + 8);  // 赤を増やす
+      data[i+1] = clamp(g * 1.03 + 3);
+      data[i+2] = clamp(b * 0.88 - 5);  // 青を減らす
+
+    } else if (filter === 'dreamy') {
+      // ドリーミー：ソフトに霞ませる＋薄い紫がかり
+      const gray4 = 0.299*r + 0.587*g + 0.114*b;
+      const sr = r * 0.55 + gray4 * 0.45;
+      const sg = g * 0.55 + gray4 * 0.45;
+      const sb = b * 0.55 + gray4 * 0.45;
+      data[i]   = clamp(sr * 0.92 + 22); // 赤に少し加算
+      data[i+1] = clamp(sg * 0.92 + 18);
+      data[i+2] = clamp(sb * 0.92 + 26); // 青に少し多め加算 → 紫っぽく
+    }
+  }
+}
+
+// RGB値を0〜255の範囲に収めるユーティリティ
+function clamp(v) { return Math.max(0, Math.min(255, Math.round(v))); }
+
+/* =====================================================
+   💾 ダウンロード（保存）処理
+   iOSではWeb Share APIで共有シートを開き、カメラロールに保存できる
+===================================================== */
+async function downloadStrip() {
+  const stripEl = document.getElementById('strip');
+  const rect = stripEl.getBoundingClientRect();
+  const scale = 4; // ▼ 出力解像度の倍率。大きいほど高画質（重くなる）
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(rect.width * scale);
+  canvas.height = Math.round(rect.height * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+
+  // ▼ ダウンロード時の背景色マップ
+  // フレームを追加した場合はここにも同じキー名と色を追加する
+  const bgMap = {
+    dark:   '#111111',
+    cream:  '#f0e8d8',
+    pink:   '#2e0f22',
+    blue:   '#081428',
+    green:  '#0a1f10',
+    gold:   '#1f1408',
+    lpink:  '#fce8f0',
+    lblue:  '#e4f0fc',
+    silver: '#dde2e8'
+  };
+  const curClass = Array.from(stripEl.classList).find(c => c.startsWith('t-'));
+  const themeName = curClass ? curClass.replace('t-','') : 'dark';
+  ctx.fillStyle = bgMap[themeName] || '#111111';
+  if (ctx.roundRect) { ctx.roundRect(0,0,rect.width,rect.height,3); ctx.fill(); }
+  else { ctx.fillRect(0,0,rect.width,rect.height); }
+
+  // 写真を1枚ずつキャンバスに描画
+  for (let i = 0; i < 4; i++) {
+    if (!photos[i]) continue;
+    const slotEl = document.getElementById(`slot${i}`);
+    const sr = slotEl.getBoundingClientRect();
+    const x = sr.left - rect.left;
+    const y = sr.top - rect.top;
+    const w = sr.width;
+    const h = sr.height;
+
+    await new Promise(res => {
+      const img = new Image();
+      img.onload = () => {
+        // object-fit: cover と同様に画像をスロットにフィット
+        const iA = img.naturalWidth / img.naturalHeight;
+        const sA = w / h;
+        let dw, dh, ddx, ddy;
+        if (iA > sA) { dh=h; dw=h*iA; ddx=-(dw-w)/2; ddy=0; }
+        else { dw=w; dh=w/iA; ddx=0; ddy=-(dh-h)/2; }
+
+        // オフスクリーンキャンバスで画像を描いてからフィルター適用
+        const ofw = Math.round(w * scale);
+        const ofh = Math.round(h * scale);
+        const off = document.createElement('canvas');
+        off.width = ofw; off.height = ofh;
+        const oCtx = off.getContext('2d');
+        oCtx.scale(scale, scale);
+        oCtx.drawImage(img, ddx, ddy, dw, dh);
+
+        if (currentFilter !== 'none') {
+          const id = oCtx.getImageData(0, 0, ofw, ofh);
+          applyPixelFilter(id.data, currentFilter);
+          oCtx.putImageData(id, 0, 0);
+        }
+
+        // メインキャンバスにスロット範囲でクリッピングして貼り付け
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+        ctx.drawImage(off, x, y, w, h);
+        ctx.restore();
+        res();
+      };
+      img.crossOrigin = 'anonymous';
+      img.src = photos[i];
+    });
+  }
+
+  // タイトルテキストを描画
+  ctx.filter = 'none';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = themeText;
+  ctx.font = `bold ${rect.width * 0.07}px Caveat, cursive`;
+  ctx.fillText(document.getElementById('brandTxt').textContent, rect.width/2, rect.height * 0.05);
+
+  // 日付テキスト
+  ctx.globalAlpha = 0.5;
+  ctx.font = `${rect.width * 0.04}px serif`;
+  ctx.fillText(document.getElementById('dateTxt').textContent, rect.width/2, rect.height * 0.07 + 6);
+
+  // フッターテキスト
+  ctx.globalAlpha = 0.4;
+  ctx.font = `${rect.width * 0.045}px Caveat, cursive`;
+  ctx.fillText('jinsei 4cut', rect.width/2, rect.height - 8); // ▼ フッター文字変更はここ
+  ctx.globalAlpha = 1;
+
+  // 貼り付けたスタンプを描画
+  const layerEl = document.getElementById('stickerLayer');
+  layerEl.querySelectorAll('.placed-sticker').forEach(s => {
+    const sr2 = s.getBoundingClientRect();
+    const sx = sr2.left - rect.left + sr2.width/2;
+    const sy = sr2.top - rect.top + sr2.height/2;
+    ctx.font = `${rect.width * 0.1}px serif`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.fillText(s.textContent, sx, sy);
+  });
+
+  // iOS: Web Share API → カメラロールへ保存 / その他: ファイルとしてダウンロード
+  canvas.toBlob(blob => {
+    if (navigator.share && navigator.canShare && navigator.canShare({files:[new File([blob],'jinsei4cut.png',{type:'image/png'})]})) {
+      const file = new File([blob], 'jinsei4cut.png', { type: 'image/png' });
+      navigator.share({ files: [file], title: '人生4cut' })
+        .catch(() => fallbackDownload(canvas));
+    } else {
+      fallbackDownload(canvas);
+    }
+  }, 'image/png');
+}
+
+function fallbackDownload(canvas) {
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = `jinsei4cut_${Date.now()}.png`; // ▼ ダウンロードファイル名
+  a.click();
+  showToast('📷 保存しました！');
+}
+
+/* =====================================================
+   💬 トースト通知を表示
+===================================================== */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200); // ▼ 表示時間（ミリ秒）
+}
+
+/* =====================================================
+   📲 ホーム画面追加バナーの表示判定
+===================================================== */
+function detectA2HS() {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.navigator.standalone === true;
+  if (isIOS && !isStandalone) {
+    document.getElementById('a2hsBanner').classList.add('visible');
+  }
+}
+
+// roundRect未対応ブラウザ向けのポリフィル（いじらなくてOK）
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r) {
+    this.beginPath();
+    this.moveTo(x+r,y); this.lineTo(x+w-r,y);
+    this.quadraticCurveTo(x+w,y,x+w,y+r);
+    this.lineTo(x+w,y+h-r);
+    this.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    this.lineTo(x+r,y+h);
+    this.quadraticCurveTo(x,y+h,x,y+h-r);
+    this.lineTo(x,y+r);
+    this.quadraticCurveTo(x,y,x+r,y);
+    this.closePath();
+  };
+}
+
+init(); // アプリ起動
+</script>
+</body>
+</html>
