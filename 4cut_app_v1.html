@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>人生4cut</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&family=Caveat:wght@600&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #f5ede0;
+    --warm: #e8d5b7;
+    --brown: #5c3d2e;
+    --dark: #1a0f0a;
+    --pink: #e8a0b4;
+    --accent: #c9664f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--dark);
+    min-height: 100vh;
+    font-family: 'Noto Serif JP', serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 20px;
+    background-image: 
+      radial-gradient(ellipse at 20% 20%, #3d1c0e44 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, #2a0d2244 0%, transparent 60%);
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-style: italic;
+    color: var(--cream);
+    font-size: clamp(1.8rem, 5vw, 3rem);
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+    text-shadow: 0 0 40px #e8a0b455;
+  }
+
+  .subtitle {
+    color: var(--pink);
+    font-family: 'Caveat', cursive;
+    font-size: 1.2rem;
+    margin-bottom: 36px;
+    letter-spacing: 0.08em;
+  }
+
+  .main {
+    display: flex;
+    gap: 40px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* ===== Controls ===== */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 220px;
+  }
+
+  .section-label {
+    color: var(--warm);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    opacity: 0.8;
+  }
+
+  .frame-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .frame-btn {
+    background: #2a1810;
+    border: 1.5px solid #3d2418;
+    color: var(--warm);
+    padding: 10px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-family: 'Noto Serif JP', serif;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .frame-btn:hover { border-color: var(--pink); color: var(--pink); }
+  .frame-btn.active { 
+    background: #4a1f2e; 
+    border-color: var(--pink); 
+    color: var(--pink);
+    box-shadow: 0 0 12px #e8a0b422;
+  }
+
+  .filter-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .filter-btn {
+    background: #2a1810;
+    border: 1.5px solid #3d2418;
+    color: var(--warm);
+    padding: 8px 4px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.72rem;
+    font-family: 'Noto Serif JP', serif;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .filter-btn:hover { border-color: #c9b87a; color: #c9b87a; }
+  .filter-btn.active { 
+    background: #2a2010; 
+    border-color: #c9b87a; 
+    color: #c9b87a;
+    box-shadow: 0 0 12px #c9b87a22;
+  }
+
+  .sticker-section { display: flex; flex-direction: column; gap: 8px; }
+  .sticker-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+
+  .sticker-btn {
+    background: #2a1810;
+    border: 1.5px solid #3d2418;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1.2rem;
+    padding: 5px;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .sticker-btn:hover { transform: scale(1.2); border-color: var(--warm); }
+
+  .download-btn {
+    background: linear-gradient(135deg, var(--accent), #a03535);
+    border: none;
+    color: white;
+    padding: 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.95rem;
+    letter-spacing: 0.1em;
+    transition: all 0.2s;
+    width: 100%;
+    box-shadow: 0 4px 20px #c9664f44;
+  }
+  .download-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px #c9664f66; }
+  .download-btn:active { transform: translateY(0); }
+
+  .reset-btn {
+    background: transparent;
+    border: 1.5px solid #3d2418;
+    color: #7a5a4a;
+    padding: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    transition: all 0.2s;
+    width: 100%;
+  }
+  .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ===== Strip ===== */
+  .strip-wrapper {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .strip {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px 14px 24px;
+    border-radius: 4px;
+    box-shadow: 0 20px 60px #00000099, 0 0 0 1px #ffffff11;
+    user-select: none;
+    transition: background 0.4s;
+  }
+
+  .strip-header {
+    width: 100%;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+
+  .strip-title-text {
+    font-family: 'Caveat', cursive;
+    font-size: 0.9rem;
+    letter-spacing: 0.15em;
+    margin-bottom: 2px;
+  }
+
+  .strip-date {
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    opacity: 0.6;
+  }
+
+  .strip-footer {
+    width: 100%;
+    text-align: center;
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 4px;
+  }
+
+  .perforations {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .perf-hole {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    opacity: 0.5;
+  }
+
+  .photo-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .photo-slot {
+    position: relative;
+    width: 220px;
+    height: 165px;
+    cursor: pointer;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .photo-slot:hover .slot-overlay { opacity: 1; }
+
+  .slot-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 2px dashed rgba(255,255,255,0.15);
+    transition: border-color 0.2s;
+  }
+
+  .slot-placeholder:hover { border-color: rgba(255,255,255,0.35); }
+
+  .slot-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    opacity: 0.2;
+  }
+
+  .slot-hint {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.35;
+  }
+
+  .slot-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: filter 0.3s;
+  }
+
+  .slot-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: white;
+    text-transform: uppercase;
+  }
+
+  .sticker-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .placed-sticker {
+    position: absolute;
+    font-size: 1.5rem;
+    cursor: pointer;
+    pointer-events: all;
+    user-select: none;
+    line-height: 1;
+    transition: transform 0.1s;
+  }
+
+  .placed-sticker:hover { transform: scale(1.2); }
+
+  input[type="file"] { display: none; }
+
+  /* Frame themes */
+  .theme-mono { background: #1a1a1a; }
+  .theme-mono .strip-title-text, .theme-mono .strip-date, .theme-mono .slot-num { color: #dddddd; }
+  .theme-mono .perf-hole { background: #333; }
+  .theme-mono .slot-placeholder { background: #2a2a2a; }
+
+  .theme-cream { background: #f0e8d8; }
+  .theme-cream .strip-title-text { color: #5c3d2e; }
+  .theme-cream .strip-date { color: #8a6040; }
+  .theme-cream .slot-num { color: #5c3d2e; }
+  .theme-cream .perf-hole { background: #c4a882; }
+  .theme-cream .slot-placeholder { background: #e8ddc8; border-color: rgba(92,61,46,0.2); }
+  .theme-cream .slot-hint { color: #5c3d2e; }
+
+  .theme-pink { background: #3d1830; }
+  .theme-pink .strip-title-text { color: #f0b8cc; }
+  .theme-pink .strip-date { color: #c48899; }
+  .theme-pink .slot-num { color: #f0b8cc; }
+  .theme-pink .perf-hole { background: #c48899; }
+  .theme-pink .slot-placeholder { background: #4d2040; }
+
+  .theme-blue { background: #0e1f3d; }
+  .theme-blue .strip-title-text { color: #a0c4e8; }
+  .theme-blue .strip-date { color: #7099bb; }
+  .theme-blue .slot-num { color: #a0c4e8; }
+  .theme-blue .perf-hole { background: #3d6090; }
+  .theme-blue .slot-placeholder { background: #152848; }
+
+  /* Filters via CSS */
+  .filter-none { filter: none; }
+  .filter-bw { filter: grayscale(100%) contrast(1.1); }
+  .filter-vintage { filter: sepia(60%) contrast(0.9) brightness(1.05) saturate(0.85); }
+  .filter-fade { filter: brightness(1.1) saturate(0.7) contrast(0.85); }
+  .filter-vivid { filter: saturate(1.5) contrast(1.05); }
+  .filter-cool { filter: saturate(0.9) hue-rotate(20deg) brightness(1.02); }
+
+  /* Drag hint */
+  .drag-hint {
+    color: #7a5a4a;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  /* Sparkle animation on load */
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .main { animation: fadeSlideIn 0.6s ease; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #1a0f0a; }
+  ::-webkit-scrollbar-thumb { background: #3d2418; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<h1>人生4cut</h1>
+<p class="subtitle">✦ あなたの思い出を、フィルムに閉じ込めて ✦</p>
+
+<div class="main">
+
+  <!-- Controls -->
+  <div class="controls">
+
+    <div>
+      <div class="section-label">フレームカラー</div>
+      <div class="frame-options">
+        <button class="frame-btn active" onclick="setTheme('mono', this)">🖤 モノクロ</button>
+        <button class="frame-btn" onclick="setTheme('cream', this)">🤍 クリーム</button>
+        <button class="frame-btn" onclick="setTheme('pink', this)">🩷 ピンク</button>
+        <button class="frame-btn" onclick="setTheme('blue', this)">💙 ブルー</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">フィルター</div>
+      <div class="filter-options">
+        <button class="filter-btn active" onclick="setFilter('none', this)">✦ なし</button>
+        <button class="filter-btn" onclick="setFilter('bw', this)">白黒</button>
+        <button class="filter-btn" onclick="setFilter('vintage', this)">ビンテージ</button>
+        <button class="filter-btn" onclick="setFilter('fade', this)">フェード</button>
+        <button class="filter-btn" onclick="setFilter('vivid', this)">ビビッド</button>
+        <button class="filter-btn" onclick="setFilter('cool', this)">クール</button>
+      </div>
+    </div>
+
+    <div class="sticker-section">
+      <div class="section-label">スタンプ（クリックで貼り付け）</div>
+      <div class="sticker-grid" id="stickerGrid"></div>
+    </div>
+
+    <div>
+      <div class="section-label">タイトル</div>
+      <input type="text" id="titleInput" 
+        placeholder="例：今日の思い出♡" 
+        oninput="updateTitle()"
+        style="width:100%; background:#2a1810; border:1.5px solid #3d2418; color:var(--warm); 
+               padding:10px; border-radius:8px; font-family:'Caveat',cursive; font-size:1rem;
+               outline:none; letter-spacing:0.05em;">
+    </div>
+
+    <button class="download-btn" onclick="downloadStrip()">📷 ダウンロード</button>
+    <button class="reset-btn" onclick="resetAll()">リセット</button>
+  </div>
+
+  <!-- Strip -->
+  <div class="strip-wrapper">
+    <div class="strip theme-mono" id="strip">
+
+      <div class="strip-header">
+        <div class="strip-title-text" id="stripTitle">今日の思い出 ♡</div>
+        <div class="strip-date" id="stripDate"></div>
+      </div>
+
+      <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px;">
+        <div class="perforations" id="perfTop1">
+          <div class="perf-hole"></div><div class="perf-hole"></div><div class="perf-hole"></div>
+        </div>
+        <div style="flex:1;height:1px;background:rgba(255,255,255,0.08);"></div>
+        <div class="perforations">
+          <div class="perf-hole"></div><div class="perf-hole"></div><div class="perf-hole"></div>
+        </div>
+      </div>
+
+      <div class="photo-slots" id="photoSlots">
+        <!-- Slots injected by JS -->
+      </div>
+
+      <div style="display:flex; gap:6px; align-items:center; margin-top:8px;">
+        <div class="perforations">
+          <div class="perf-hole"></div><div class="perf-hole"></div><div class="perf-hole"></div>
+        </div>
+        <div style="flex:1;height:1px;background:rgba(255,255,255,0.08);"></div>
+        <div class="perforations">
+          <div class="perf-hole"></div><div class="perf-hole"></div><div class="perf-hole"></div>
+        </div>
+      </div>
+
+      <div class="strip-footer">
+        <span class="strip-date" style="font-family:'Caveat',cursive; font-size:0.7rem; opacity:0.5;">✦</span>
+        <span class="strip-date" id="footerBrand" style="font-family:'Caveat',cursive;">jinsei 4cut</span>
+        <span class="strip-date" style="font-family:'Caveat',cursive; font-size:0.7rem; opacity:0.5;">✦</span>
+      </div>
+
+      <!-- Sticker overlay across whole strip -->
+      <div class="sticker-layer" id="stripStickerLayer" onclick="placeSticker(event)"></div>
+    </div>
+
+    <p class="drag-hint">写真スロットをクリックして画像を選択</p>
+    <p class="drag-hint" id="stickerModeHint" style="display:none;color:var(--pink);">スタンプをクリックして貼り付け　・　スタンプをクリックして削除</p>
+
+    <input type="file" id="fileInput" accept="image/*" onchange="handleFile(event)">
+  </div>
+
+</div>
+
+<script>
+const STICKERS = ['⭐','🌸','🦋','🌙','💫','🎀','✨','🌷','🍒','🌈','💝','🎞️','📷','🕊️','🌺'];
+const photos = [null, null, null, null];
+let currentFilter = 'none';
+let currentTheme = 'mono';
+let activeSlot = -1;
+let selectedSticker = null;
+const placedStickers = []; // {x, y, emoji, id}
+let stickerId = 0;
+
+// Init
+function init() {
+  // Date
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
+  document.getElementById('stripDate').textContent = dateStr;
+
+  // Slots
+  const slotsEl = document.getElementById('photoSlots');
+  slotsEl.innerHTML = '';
+  for (let i = 0; i < 4; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'photo-slot';
+    slot.id = `slot-${i}`;
+    slot.onclick = () => openFile(i);
+    slot.innerHTML = `
+      <div class="slot-placeholder" id="placeholder-${i}" style="color:inherit;">
+        <span class="slot-num">${i+1}</span>
+        <span class="slot-hint">タップして追加</span>
+      </div>
+      <div class="slot-overlay" id="overlay-${i}">変更する</div>
+    `;
+    slotsEl.appendChild(slot);
+  }
+
+  // Sticker grid
+  const grid = document.getElementById('stickerGrid');
+  grid.innerHTML = '';
+  STICKERS.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'sticker-btn';
+    btn.textContent = s;
+    btn.onclick = () => selectSticker(s, btn);
+    grid.appendChild(btn);
+  });
+}
+
+function openFile(slotIndex) {
+  if (selectedSticker) return; // sticker mode
+  activeSlot = slotIndex;
+  document.getElementById('fileInput').click();
+}
+
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file || activeSlot < 0) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    photos[activeSlot] = ev.target.result;
+    renderSlot(activeSlot);
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+function renderSlot(i) {
+  const slot = document.getElementById(`slot-${i}`);
+  const ph = document.getElementById(`placeholder-${i}`);
+  const ov = document.getElementById(`overlay-${i}`);
+  
+  // Remove old img
+  const old = slot.querySelector('.slot-img');
+  if (old) old.remove();
+
+  if (photos[i]) {
+    ph.style.display = 'none';
+    ov.style.display = 'flex';
+    const img = document.createElement('img');
+    img.className = `slot-img filter-${currentFilter}`;
+    img.src = photos[i];
+    slot.insertBefore(img, ov);
+  } else {
+    ph.style.display = 'flex';
+    ov.style.display = 'none';
+  }
+}
+
+function setTheme(theme, btn) {
+  currentTheme = theme;
+  document.querySelectorAll('.frame-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const strip = document.getElementById('strip');
+  strip.className = `strip theme-${theme}`;
+}
+
+function setFilter(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.slot-img').forEach(img => {
+    img.className = `slot-img filter-${filter}`;
+  });
+}
+
+function updateTitle() {
+  const val = document.getElementById('titleInput').value;
+  document.getElementById('stripTitle').textContent = val || '今日の思い出 ♡';
+}
+
+function selectSticker(emoji, btn) {
+  if (selectedSticker === emoji) {
+    selectedSticker = null;
+    btn.style.background = '#2a1810';
+    document.getElementById('stickerModeHint').style.display = 'none';
+    document.getElementById('stripStickerLayer').style.cursor = 'default';
+  } else {
+    selectedSticker = emoji;
+    document.querySelectorAll('.sticker-btn').forEach(b => b.style.background = '#2a1810');
+    btn.style.background = '#4a2030';
+    document.getElementById('stickerModeHint').style.display = 'block';
+    document.getElementById('stripStickerLayer').style.cursor = 'crosshair';
+  }
+}
+
+function placeSticker(e) {
+  if (!selectedSticker) return;
+  const layer = document.getElementById('stripStickerLayer');
+  const rect = layer.getBoundingClientRect();
+  const x = ((e.clientX - rect.left) / rect.width * 100).toFixed(1);
+  const y = ((e.clientY - rect.top) / rect.height * 100).toFixed(1);
+  const id = stickerId++;
+  
+  const el = document.createElement('div');
+  el.className = 'placed-sticker';
+  el.textContent = selectedSticker;
+  el.style.left = x + '%';
+  el.style.top = y + '%';
+  el.style.transform = 'translate(-50%, -50%)';
+  el.dataset.id = id;
+  el.onclick = (ev) => {
+    ev.stopPropagation();
+    el.remove();
+  };
+  
+  layer.appendChild(el);
+  placedStickers.push({x, y, emoji: selectedSticker, id});
+}
+
+async function downloadStrip() {
+  const strip = document.getElementById('strip');
+  const rect = strip.getBoundingClientRect();
+  
+  // Use html2canvas if available, else use canvas approach
+  // We'll use a canvas approach by drawing each section
+  const scale = 3;
+  const canvas = document.createElement('canvas');
+  canvas.width = rect.width * scale;
+  canvas.height = rect.height * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+
+  // Background
+  const themes = {
+    mono: '#1a1a1a',
+    cream: '#f0e8d8',
+    pink: '#3d1830',
+    blue: '#0e1f3d'
+  };
+  const textColors = {
+    mono: '#dddddd',
+    cream: '#5c3d2e',
+    pink: '#f0b8cc',
+    blue: '#a0c4e8'
+  };
+
+  ctx.fillStyle = themes[currentTheme] || '#1a1a1a';
+  ctx.roundRect(0, 0, rect.width, rect.height, 4);
+  ctx.fill();
+
+  // Get positions of photo slots relative to strip
+  const stripEl = document.getElementById('strip');
+  const stripRect = stripEl.getBoundingClientRect();
+  
+  // Draw images
+  for (let i = 0; i < 4; i++) {
+    if (!photos[i]) continue;
+    const slotEl = document.getElementById(`slot-${i}`);
+    const slotRect = slotEl.getBoundingClientRect();
+    const x = slotRect.left - stripRect.left;
+    const y = slotRect.top - stripRect.top;
+    const w = slotRect.width;
+    const h = slotRect.height;
+
+    await new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+
+        // Apply filter effects via canvas
+        if (currentFilter === 'bw') {
+          ctx.filter = 'grayscale(100%) contrast(110%)';
+        } else if (currentFilter === 'vintage') {
+          ctx.filter = 'sepia(60%) contrast(90%) brightness(105%)';
+        } else if (currentFilter === 'fade') {
+          ctx.filter = 'brightness(110%) saturate(70%) contrast(85%)';
+        } else if (currentFilter === 'vivid') {
+          ctx.filter = 'saturate(150%) contrast(105%)';
+        } else if (currentFilter === 'cool') {
+          ctx.filter = 'saturate(90%) hue-rotate(20deg)';
+        }
+
+        // Cover fit
+        const iAspect = img.naturalWidth / img.naturalHeight;
+        const sAspect = w / h;
+        let drawW, drawH, drawX, drawY;
+        if (iAspect > sAspect) {
+          drawH = h; drawW = h * iAspect;
+          drawX = x - (drawW - w) / 2; drawY = y;
+        } else {
+          drawW = w; drawH = w / iAspect;
+          drawX = x; drawY = y - (drawH - h) / 2;
+        }
+        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+        ctx.restore();
+        resolve();
+      };
+      img.src = photos[i];
+    });
+  }
+
+  // Draw title text
+  const titleColor = textColors[currentTheme] || '#dddddd';
+  ctx.fillStyle = titleColor;
+  ctx.font = '18px Caveat, cursive';
+  ctx.textAlign = 'center';
+  const titleEl = document.getElementById('stripTitle');
+  ctx.fillText(titleEl.textContent, rect.width / 2, 28);
+  
+  ctx.font = '10px serif';
+  ctx.globalAlpha = 0.6;
+  ctx.fillText(document.getElementById('stripDate').textContent, rect.width / 2, 42);
+  ctx.globalAlpha = 1;
+
+  // Footer
+  ctx.font = '14px Caveat, cursive';
+  ctx.globalAlpha = 0.5;
+  ctx.fillText('jinsei 4cut', rect.width / 2, rect.height - 12);
+  ctx.globalAlpha = 1;
+
+  // Draw stickers
+  const layerEl = document.getElementById('stripStickerLayer');
+  const layerRect = layerEl.getBoundingClientRect();
+  const stickersInLayer = layerEl.querySelectorAll('.placed-sticker');
+  stickersInLayer.forEach(s => {
+    const sr = s.getBoundingClientRect();
+    const sx = sr.left - stripRect.left + sr.width/2;
+    const sy = sr.top - stripRect.top + sr.height/2;
+    ctx.font = '28px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(s.textContent, sx, sy);
+  });
+
+  // Download
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = `jinsei4cut_${Date.now()}.png`;
+  a.click();
+}
+
+function resetAll() {
+  for (let i = 0; i < 4; i++) {
+    photos[i] = null;
+    renderSlot(i);
+  }
+  document.getElementById('stripStickerLayer').innerHTML = '';
+  selectedSticker = null;
+  document.querySelectorAll('.sticker-btn').forEach(b => b.style.background = '#2a1810');
+  document.getElementById('stickerModeHint').style.display = 'none';
+  document.getElementById('titleInput').value = '';
+  document.getElementById('stripTitle').textContent = '今日の思い出 ♡';
+  setTheme('mono', document.querySelector('.frame-btn'));
+  setFilter('none', document.querySelector('.filter-btn'));
+}
+
+// Add roundRect polyfill if needed
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+    this.beginPath();
+    this.moveTo(x+r, y);
+    this.lineTo(x+w-r, y);
+    this.quadraticCurveTo(x+w, y, x+w, y+r);
+    this.lineTo(x+w, y+h-r);
+    this.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+    this.lineTo(x+r, y+h);
+    this.quadraticCurveTo(x, y+h, x, y+h-r);
+    this.lineTo(x, y+r);
+    this.quadraticCurveTo(x, y, x+r, y);
+    this.closePath();
+  };
+}
+
+init();
+</script>
+</body>
+</html>
